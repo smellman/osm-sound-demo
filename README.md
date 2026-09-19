@@ -3,8 +3,8 @@
 ## How to run
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 ## License of the code
