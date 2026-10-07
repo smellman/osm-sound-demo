@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "packageManager": "pnpm@12.3.4",
+  "packageManager": "pnpm@12.10.1",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -13,12 +13,12 @@
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.8",
     "bootstrap-icons": "^1.13.1",
-    "maplibre-gl": "6.7.0",
+    "maplibre-gl": "6.13.0",
     "pmtiles": "^4.5.0"
   },
   "devDependencies": {
-    "sass": "^1.104.0",
+    "sass": "^1.105.1",
     "typescript": "^7.0.2",
-    "vite": "^8.2.2"
+    "vite": "^8.3.3"
   }
 }
