@@ -86,6 +86,7 @@ fetch(styleUrl).then(res=> res.json()).then(async json => {
   let playing = false
   let flyTo = false
   let vjMode = false
+  let waveMode = false
   const numberOfChannels = 2
   const sampleRate = 44100
 
@@ -227,7 +228,86 @@ fetch(styleUrl).then(res=> res.json()).then(async json => {
       })
     }
     dataArray = new Uint8Array(bins) as Uint8Array<ArrayBuffer>
+
+    // Divide the buildings into concentric rings around the map center for wave mode.
+    for (let i = 0; i < waveRings; i++) {
+      map.addLayer({
+        'id': '3d-buildings-wave-' + i,
+        'source': 'openmaptiles',
+        'source-layer': 'building',
+        'type': 'fill-extrusion',
+        'layout': {
+          'visibility': 'none'
+        },
+        'paint': {
+          'fill-extrusion-color': '#aaa',
+          'fill-extrusion-height': 0,
+          'fill-extrusion-opacity': 0.6
+        }
+      })
+    }
+    updateWaveFilters()
   })
+
+  const waveRings = 24
+  const waveRingWidth = 80 // meters
+  const waveDelayFrames = 3 // how many frames the wave takes to travel one ring
+  const energyHistory = new Float32Array(waveRings * waveDelayFrames)
+  let energyHistoryIndex = 0
+
+  // Rebuild ring filters so the wave spreads out from the current map center.
+  const updateWaveFilters = () => {
+    const { lng, lat } = map.getCenter()
+    const center = { type: 'Point', coordinates: [lng, lat] }
+    for (let i = 0; i < waveRings; i++) {
+      const filter: any[] = ['all', ['>=', ['distance', center], i * waveRingWidth]]
+      if (i < waveRings - 1) {
+        filter.push(['<', ['distance', center], (i + 1) * waveRingWidth])
+      }
+      map.setFilter('3d-buildings-wave-' + i, filter as any)
+    }
+  }
+
+  map.on('moveend', () => {
+    if (waveMode) {
+      updateWaveFilters()
+    }
+  })
+
+  const setWaveMode = (enabled: boolean) => {
+    waveMode = enabled
+    for (let i = 0; i < bins; i++) {
+      map.setLayoutProperty('3d-buildings-' + i, 'visibility', enabled ? 'none' : 'visible')
+    }
+    for (let i = 0; i < waveRings; i++) {
+      map.setLayoutProperty('3d-buildings-wave-' + i, 'visibility', enabled ? 'visible' : 'none')
+    }
+    if (enabled) {
+      updateWaveFilters()
+    }
+  }
+
+  const drawWave = (now: DOMHighResTimeStamp) => {
+    // Use the low frequencies (beat) as the energy that travels outward.
+    let energy = 0
+    for (let i = 0; i < 4; i++) {
+      energy += dataArray![i]
+    }
+    energy /= 4
+    energyHistoryIndex = (energyHistoryIndex + 1) % energyHistory.length
+    energyHistory[energyHistoryIndex] = energy
+
+    for (let i = 0; i < waveRings; i++) {
+      const index = (energyHistoryIndex - i * waveDelayFrames + energyHistory.length) % energyHistory.length
+      const delayed = energyHistory[index]
+      const ripple = Math.sin(now / 200 - i * 0.5) * (delayed / 255) * 30
+      map.setPaintProperty(
+        '3d-buildings-wave-' + i,
+        'fill-extrusion-height',
+        Math.max(0, 10 + delayed * 0.8 + ripple)
+      )
+    }
+  }
 
   let requestId: number | null = null
 
@@ -243,13 +323,18 @@ fetch(styleUrl).then(res=> res.json()).then(async json => {
     let avg = 0
     for (let i = 0; i < bins; i++) {
       avg += dataArray[i]
-      map.setPaintProperty(
-        '3d-buildings-' + i,
-        'fill-extrusion-height',
-        10 + 4 * i + dataArray[i]
-      )
+      if (!waveMode) {
+        map.setPaintProperty(
+          '3d-buildings-' + i,
+          'fill-extrusion-height',
+          10 + 4 * i + dataArray[i]
+        )
+      }
     }
     avg /= bins
+    if (waveMode) {
+      drawWave(now)
+    }
     map.setBearing(now / 500)
     map.setLight({
       color:
@@ -378,6 +463,14 @@ fetch(styleUrl).then(res=> res.json()).then(async json => {
     previousButton.addEventListener('click', () => {
       console.log('Previous button clicked')
       playPrevious()
+    })
+  }
+
+  const waveButton = document.getElementById('wave-button') as HTMLButtonElement
+  if (waveButton) {
+    waveButton.addEventListener('click', () => {
+      setWaveMode(!waveMode)
+      waveButton.classList.toggle('active', waveMode)
     })
   }
 
