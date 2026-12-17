@@ -169,6 +169,12 @@ importers:
       '@popperjs/core':
         specifier: ^2.11.8
         version: 2.11.8
+      '@vfx-js/core':
+        specifier: ^1.7.0
+        version: 1.7.0
+      '@vfx-js/transitions':
+        specifier: ^0.1.3
+        version: 0.1.3(@vfx-js/core@1.7.0)
       bootstrap:
         specifier: ^5.3.8
         version: 5.3.8(@popperjs/core@2.11.8)
@@ -178,6 +184,9 @@ importers:
       maplibre-gl:
         specifier: 6.16.0
         version: 6.16.0
+      maplibre-vfx-jump:
+        specifier: ^0.0.2
+        version: 0.0.2(@vfx-js/core@1.7.0)(@vfx-js/transitions@0.1.3(@vfx-js/core@1.7.0))(maplibre-gl@6.16.0)
       pmtiles:
         specifier: ^4.5.0
         version: 4.5.0
@@ -533,6 +542,19 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@vfx-js/core@1.7.0':
+    resolution: {integrity: sha512-CJNCXahNpHxvUHOpPeGU7dEZbUsn7MAxFWAK1EaHEjz5BlsWBQQte9tL1m4fE85d37iVKGjE5QuUgV3UAxfc7g==}
+
+  '@vfx-js/effects@1.5.0':
+    resolution: {integrity: sha512-9hsYyKnW2gQkDwCQOHi8Geiu9kz3sQktWNIXzdrO01OV6X8uP9z1anEqpRxYeNlR22OQHctFdJ8I/2Y1Xm8AcQ==}
+    peerDependencies:
+      '@vfx-js/core': ^1.7.0
+
+  '@vfx-js/transitions@0.1.3':
+    resolution: {integrity: sha512-DI6veLsVwqvCywnTfx5ubmlxA2UnptpBSMQbJ04FXG0qIeghT8R4gIMh0VuNT5NHPYaUqFHtvO0vtV10Ct9HPA==}
+    peerDependencies:
+      '@vfx-js/core': ^1.7.0
+
   bidi-js@1.1.0:
     resolution: {integrity: sha512-fX1Onk0tdVPC7obPWB5EbJ1z7NVhLq4m2xZLq2YXBkxzMXIGRpNMU88n0EPgWseKl12J7zXs7qrDxPK4sRs2fg==}
 
@@ -669,6 +691,16 @@ packages:
   maplibre-gl@6.16.0:
     resolution: {integrity: sha512-gApO66EMtoDZuio680RUBvskR7ahFd/NNhLN4tBAs+Y7FeT4gQV8zVFgYVMRmFxQznOEzecW19w6xOd9XjZjiA==}
     engines: {node: '>=16.14.0', npm: '>=8.1.0'}
+
+  maplibre-vfx-jump@0.0.2:
+    resolution: {integrity: sha512-ZySD8MgMaOHWvmQiojCx4eW5plv72qg+E9DUo9IJEhvw6bJaex2CHw2T8dBzZNfbsIuRn5t5FK0F8+9nKSxhZg==}
+    peerDependencies:
+      '@vfx-js/core': '>=1.7.0'
+      '@vfx-js/transitions': '>=0.1.0'
+      maplibre-gl: '>=6.0.0'
+    peerDependenciesMeta:
+      '@vfx-js/transitions':
+        optional: true
 
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
@@ -1000,6 +1032,17 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
+  '@vfx-js/core@1.7.0': {}
+
+  '@vfx-js/effects@1.5.0(@vfx-js/core@1.7.0)':
+    dependencies:
+      '@vfx-js/core': 1.7.0
+
+  '@vfx-js/transitions@0.1.3(@vfx-js/core@1.7.0)':
+    dependencies:
+      '@vfx-js/core': 1.7.0
+      '@vfx-js/effects': 1.5.0(@vfx-js/core@1.7.0)
+
   bidi-js@1.1.0:
     dependencies:
       require-from-string: 2.0.2
@@ -1112,6 +1155,13 @@ snapshots:
       potpack: 2.1.0
       quickselect: 3.0.0
       tinyqueue: 3.0.0
+
+  maplibre-vfx-jump@0.0.2(@vfx-js/core@1.7.0)(@vfx-js/transitions@0.1.3(@vfx-js/core@1.7.0))(maplibre-gl@6.16.0):
+    dependencies:
+      '@vfx-js/core': 1.7.0
+      maplibre-gl: 6.16.0
+    optionalDependencies:
+      '@vfx-js/transitions': 0.1.3(@vfx-js/core@1.7.0)
 
   minimist@1.2.8: {}
 

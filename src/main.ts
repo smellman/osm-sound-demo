@@ -7,6 +7,8 @@ import {
 } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { Protocol } from 'pmtiles'
+import { VfxJumpControl } from 'maplibre-vfx-jump'
+import { jumpTransitions } from './jump-transitions'
 import {
   ListItem,
   Release,
@@ -70,6 +72,8 @@ fetch(styleUrl).then(res=> res.json()).then(async json => {
     maxPitch: 85,
     hash: true,
   })
+  const vfxJumpControl = new VfxJumpControl()
+  map.addControl(vfxJumpControl)
 
   const context = new AudioContext()
   let musicBuffer: AudioBuffer | null = null
@@ -84,7 +88,7 @@ fetch(styleUrl).then(res=> res.json()).then(async json => {
   let bufferSource: AudioBufferSourceNode | null = null
   let loaded = false
   let playing = false
-  let flyTo = false
+  let moving = false
   let vjMode = false
   let waveMode = false
   const numberOfChannels = 2
@@ -130,8 +134,8 @@ fetch(styleUrl).then(res=> res.json()).then(async json => {
     play(musicBuffer)
     requestId = requestAnimationFrame(draw)
     // setInterval(() => {
-    //   if (!flyTo) {
-    //     jumpToRandomLocation()
+    //   if (!moving) {
+    //     moveToRandomLocation()
     //   }
     // }, 60000) // Jump to a random location after 60 seconds
   }
@@ -312,7 +316,7 @@ fetch(styleUrl).then(res=> res.json()).then(async json => {
   let requestId: number | null = null
 
   const draw = (now: DOMHighResTimeStamp) => {
-    if (flyTo) {
+    if (moving) {
       requestId = requestAnimationFrame(draw)
       return
     }
@@ -504,50 +508,74 @@ fetch(styleUrl).then(res=> res.json()).then(async json => {
     })
   }
 
+  // Move to a location, either with a VFX transition picked at random or with a
+  // normal flyTo. The building animation is paused meanwhile; the VFX transition
+  // needs this because it starts once the map becomes idle.
+  let vfxJump = true
+  let moveId = 0
+  const moveTo = async (longitude: number, latitude: number) => {
+    const id = ++moveId
+    const camera = {
+      center: [longitude, latitude] as [number, number],
+      zoom: 16,
+      pitch: 70,
+      bearing: 0,
+    }
+    moving = true
+    try {
+      if (vfxJump) {
+        const transition = jumpTransitions[Math.floor(Math.random() * jumpTransitions.length)]
+        await map.vfxJumpTo(camera, { transition })
+      } else {
+        // End any running move first, so that the next moveend is ours.
+        vfxJumpControl.cancel()
+        map.stop()
+        const moveEnd = map.once('moveend')
+        map.flyTo({
+          ...camera,
+          speed: 1.2,
+          curve: 1.42,
+          easing(t) {
+            return t
+          },
+          essential: true // this animation is considered essential with respect to prefers-reduced-motion
+        })
+        await moveEnd
+      }
+    } catch (error) {
+      console.error('Error moving to location:', error)
+    } finally {
+      // A newer move interrupts this one and takes over the flag.
+      if (id === moveId) {
+        moving = false
+      }
+    }
+  }
+
+  const vfxJumpButton = document.getElementById('vfx-jump-button') as HTMLButtonElement
+  const flyToLabel = document.getElementById('fly-to-label') as HTMLSpanElement
+  if (vfxJumpButton) {
+    vfxJumpButton.addEventListener('click', () => {
+      vfxJump = !vfxJump
+      vfxJumpButton.classList.toggle('active', vfxJump)
+      vfxJumpButton.setAttribute('aria-pressed', String(vfxJump))
+      flyToLabel.textContent = vfxJump ? 'Jump To' : 'Fly To'
+    })
+  }
+
+  const moveToLink = (link: Element) => {
+    const longitude = parseFloat(link.getAttribute('data-longitude') || '0')
+    const latitude = parseFloat(link.getAttribute('data-latitude') || '0')
+    moveTo(longitude, latitude)
+  }
+
   const flyToLinks = document.querySelectorAll('#flyTo a')
   flyToLinks.forEach(link => {
-    link.addEventListener('click', () => {
-      const longitude = parseFloat(link.getAttribute('data-longitude') || '0')
-      const latitude = parseFloat(link.getAttribute('data-latitude') || '0')
-      map.flyTo({
-        center: [longitude, latitude],
-        zoom: 16,
-        pitch: 70,
-        bearing: 0,
-        speed: 1.2,
-        curve: 1.42,
-        easing(t) {
-          return t
-        },
-        essential: true // this animation is considered essential with respect to prefers-reduced-motion
-      })
-      flyTo = true
-      map.once('moveend', () => {
-        flyTo = false
-      })
-    })
+    link.addEventListener('click', () => moveToLink(link))
   })
 
-  // const jumpToRandomLocation = () => {
-  //   const randomLink = flyToLinks[Math.floor(Math.random() * flyToLinks.length)]
-  //   const longitude = parseFloat(randomLink.getAttribute('data-longitude') || '0')
-  //   const latitude = parseFloat(randomLink.getAttribute('data-latitude') || '0')
-  //   map.flyTo({
-  //     center: [longitude, latitude],
-  //     zoom: 16,
-  //     pitch: 70,
-  //     bearing: 0,
-  //     speed: 1.2,
-  //     curve: 1.42,
-  //     easing(t) {
-  //       return t
-  //     },
-  //     essential: true // this animation is considered essential with respect to prefers-reduced-motion
-  //   })
-  //   flyTo = true
-  //   map.once('moveend', () => {
-  //     flyTo = false
-  //   })
+  // const moveToRandomLocation = () => {
+  //   moveToLink(flyToLinks[Math.floor(Math.random() * flyToLinks.length)])
   // }
 
   const locateButton = document.getElementById('locate-button') as HTMLButtonElement
@@ -556,22 +584,7 @@ fetch(styleUrl).then(res=> res.json()).then(async json => {
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition((position) => {
           const { latitude, longitude } = position.coords
-          map.flyTo({
-            center: [longitude, latitude],
-            zoom: 16,
-            pitch: 70,
-            bearing: 0,
-            speed: 1.2,
-            curve: 1.42,
-            easing(t) {
-              return t
-            },
-            essential: true // this animation is considered essential with respect to prefers-reduced-motion
-          })
-          flyTo = true
-          map.once('moveend', () => {
-            flyTo = false
-          })
+          moveTo(longitude, latitude)
         }, (error) => {
           console.error('Error getting location:', error)
         })

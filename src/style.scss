@@ -60,3 +60,15 @@ html, body {
     width: 100px;
   }
 }
+
+// maplibre-vfx-jump draws its transitions on a canvas with an inline z-index
+// of 9999. Keep it above the map but below the buttons and the attribution.
+body > canvas {
+  z-index: 1 !important;
+}
+
+#about,
+#flyTo,
+#location {
+  z-index: 3;
+}

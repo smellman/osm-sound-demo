@@ -35,7 +35,7 @@
         </div>
         <div id="flyTo" class="dropdown position-absolute top-0 end-0 m-3" role="group">
           <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-            Fly To
+            <span id="fly-to-label">Jump To</span>
           </button>
           <ul class="dropdown-menu">
             <li><a class="dropdown-item" id="tokyo" data-longitude="139.767165" data-latitude="35.680655">Tokyo / Japan</a></li>
@@ -52,7 +52,7 @@
             <li><a class="dropdown-item" id="Manila" data-longitude="121.067019" data-latitude="14.656875">Manila / Philippines</a></li>
           </ul>
         </div>
-        <div id="location" class="position-absolute top-0 m-3" style="right: 6rem;">
+        <div id="location" class="position-absolute top-0 m-3" style="right: 7rem;">
           <button id="locate-button" class="btn btn-primary">
             <i class="bi bi-geo-alt-fill"></i> Locate Me
           </button>
@@ -62,7 +62,7 @@
       <nav class="navbar fixed-bottom navbar-expand-lg bg-body-tertiary">
         <div class="container-fluid">
           <div class="row w-100 g-2">
-            <div class="col-12 col-md-3 d-flex align-items-center flex-nowrap">
+            <div class="col-12 col-md-auto d-flex align-items-center flex-nowrap">
               <button id="prev-button" class="btn btn-outline-secondary me-1">
                 <i class="bi bi-skip-start-fill"></i>
               </button>
@@ -78,20 +78,23 @@
               <button id="wave-button" class="btn btn-outline-secondary ms-1" title="Wave mode">
                 <i class="bi bi-water"></i>
               </button>
+              <button id="vfx-jump-button" class="btn btn-outline-secondary ms-1 active" title="VFX Jump (off: Fly To)" aria-pressed="true">
+                <i class="bi bi-stars"></i>
+              </button>
             </div>
-            <div class="col-12 col-md-3 d-flex align-items-center">
+            <div class="col-12 col-md-6 col-xl d-flex align-items-center" style="min-width: 0;">
               <div id="sound-status" class="bg-dark text-light w-100 marquee-container">
                 <p class="marquee-text mb-0"><i class="bi bi-music-note-beamed"></i> <span id="current-track"></span></p>
               </div>
             </div>
-            <div class="col-12 col-md-4 d-flex align-items-center">
+            <div class="col-12 col-md-8 col-xl-4 d-flex align-items-center">
               <div id="release-list" class="w-100">
                 <select id="release-select" class="form-select w-100">
                   <option value="">Select a release</option>
                 </select>
               </div>
             </div>
-            <div class="col-12 col-md-2 d-flex align-items-center justify-content-md-end justify-content-start">
+            <div class="col-12 col-md-4 col-xl-2 d-flex align-items-center justify-content-md-end justify-content-start">
               <a id="current-link" target="_blank" class="btn btn-outline-secondary w-100 w-md-auto">Go To Release</a>
               <a id="turn-on-vj-mode" class="btn btn-outline-secondary w-100 w-md-auto">Turn On VJ Mode</a>
             </div>
